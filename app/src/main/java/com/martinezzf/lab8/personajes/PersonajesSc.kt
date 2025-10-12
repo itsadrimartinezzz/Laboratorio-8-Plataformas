@@ -1,18 +1,24 @@
-package com.martinezzf.lab8.Personajes
+package com.martinezzf.lab8.personajes
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import com.martinezzf.lab8.datos.CharacterDb
-import com.martinezzf.lab8.Personajes.CharacterRow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.martinezzf.lab8.core.ErrorLayout
+import com.martinezzf.lab8.core.LoadingLayout
+import com.martinezzf.lab8.personajes.CharacterRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CharactersScreen(onTap: (Int) -> Unit) {
+    val vm: CharactersViewModel = viewModel()
+    val ui by vm.state.collectAsStateWithLifecycle()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -24,16 +30,17 @@ fun CharactersScreen(onTap: (Int) -> Unit) {
             )
         }
     ) { pad ->
-        val db = remember { CharacterDb() }
-        val chars = remember { db.getAllCharacters() }
-
-        LazyColumn(Modifier.padding(pad)) {
-            items(chars) { c ->
-                CharacterRow(
-                    character = c,
-                    onClick = { onTap(c.id) }
-                )
-                Divider()
+        when {
+            ui.isLoading -> LoadingLayout("Cargando personajes...") { vm.failNow() }
+            ui.hasError  -> ErrorLayout(onRetry = { vm.load() })
+            else -> {
+                val list = ui.data.orEmpty()
+                LazyColumn(Modifier.padding(pad)) {
+                    items(list) { c ->
+                        CharacterRow(character = c, onClick = { onTap(c.id) })
+                        Divider()
+                    }
+                }
             }
         }
     }

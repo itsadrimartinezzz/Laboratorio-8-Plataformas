@@ -6,15 +6,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.martinezzf.lab8.LocationListItem
-import com.martinezzf.lab8.datos.LocationDb
+import com.martinezzf.lab8.core.ErrorLayout
+import com.martinezzf.lab8.core.LoadingLayout
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LocationsScreen(onTap: (Int) -> Unit) {
-    val db = remember { LocationDb() }
-    val locations = remember { db.getAllLocations() } // :contentReference[oaicite:2]{index=2}
+    val vm: LocationsViewModel = viewModel()
+    val ui by vm.state.collectAsState()
 
     Scaffold(
         topBar = {
@@ -27,14 +28,22 @@ fun LocationsScreen(onTap: (Int) -> Unit) {
             )
         }
     ) { pad ->
-        LazyColumn(Modifier.padding(pad)) {
-            items(locations) { loc ->
-                LocationListItem(
-                    name = loc.name,
-                    type = loc.type,
-                    onClick = { onTap(loc.id) }
-                )
-                Divider()
+        when {
+
+            ui.isLoading -> LoadingLayout("Cargando ubicaciones...") { }
+            ui.hasError -> ErrorLayout(onRetry = { vm.load() })
+            else -> {
+                val list = ui.data.orEmpty()
+                LazyColumn(Modifier.padding(pad)) {
+                    items(list) { loc ->
+                        LocationListItem(
+                            name = loc.name,
+                            type = loc.type,
+                            onClick = { onTap(loc.id) }
+                        )
+                        Divider()
+                    }
+                }
             }
         }
     }

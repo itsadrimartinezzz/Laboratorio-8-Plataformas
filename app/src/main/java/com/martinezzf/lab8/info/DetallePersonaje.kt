@@ -5,18 +5,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.martinezzf.lab8.datos.CharacterDb
-import com.martinezzf.lab8.Personajes.Avatar
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+import com.martinezzf.lab8.personajes.Avatar
+import com.martinezzf.lab8.core.ErrorLayout
+import com.martinezzf.lab8.core.LoadingLayout
+import com.martinezzf.lab8.personajes.CharacterDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetallePersonaje(id: Int, onBack: () -> Unit) {
-    val db = remember { CharacterDb() }
-    val c = remember(id) { db.getCharacterById(id) }
+    val vm: CharacterDetailViewModel = viewModel()
+    val ui by vm.state.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -38,20 +43,27 @@ fun DetallePersonaje(id: Int, onBack: () -> Unit) {
             )
         }
     ) { pad ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(pad)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Avatar(url = c.image, size = 120.dp)
-            Spacer(Modifier.height(12.dp))
-            Text(c.name, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(20.dp))
-            Info("Species", c.species)
-            Info("Status", c.status)
-            Info("Gender", c.gender)
+        when {
+            ui.isLoading -> LoadingLayout("Cargando personaje...") { vm.failNow() }
+            ui.hasError  -> ErrorLayout(onRetry = { vm.load() })
+            else -> {
+                val c = ui.data!!
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(pad)
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Avatar(url = c.image, size = 120.dp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(c.name, style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.height(20.dp))
+                    Info("Species", c.species)
+                    Info("Status", c.status)
+                    Info("Gender", c.gender)
+                }
+            }
         }
     }
 }

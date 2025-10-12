@@ -1,4 +1,4 @@
-package com.martinezzf.lab8.Personajes
+package com.martinezzf.lab8.personajes
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
