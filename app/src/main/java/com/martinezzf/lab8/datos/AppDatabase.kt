@@ -15,34 +15,29 @@ import kotlinx.coroutines.launch
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
+
     abstract fun characterDao(): CharacterDao
     abstract fun locationDao(): LocationDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
+        @Volatile private var INSTANCE: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
+                Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "rickmorty_lab11.db"
                 )
-                    .addCallback(SeedCallback(context))
                     .fallbackToDestructiveMigration()
+                    .addCallback(SeedCallback(context.applicationContext))
                     .build()
-                INSTANCE = instance
-                instance
+                    .also { INSTANCE = it }
             }
     }
 }
 
-// Adriana Martínez – 24086
-
-private class SeedCallback(
-    private val context: Context
-) : RoomDatabase.Callback() {
+private class SeedCallback(private val context: Context) : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
         super.onCreate(db)
         CoroutineScope(Dispatchers.IO).launch {

@@ -7,13 +7,15 @@ import androidx.room.Query
 
 @Dao
 interface LocationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<LocationEntity>)
 
-    @Query("SELECT * FROM locations")
+    @Query("SELECT * FROM locations ORDER BY id ASC")
     suspend fun getAll(): List<LocationEntity>
 
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun getById(id: Int): LocationEntity
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAll(items: List<LocationEntity>)
+    @Query("SELECT COUNT(*) FROM locations")
+    suspend fun count(): Int
 }

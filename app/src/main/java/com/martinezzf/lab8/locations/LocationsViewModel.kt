@@ -3,39 +3,34 @@ package com.martinezzf.lab8.locations
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.martinezzf.lab8.core.ViewState
-import com.martinezzf.lab8.datos.AppDatabase
-import kotlinx.coroutines.delay
+import com.martinezzf.lab8.datos.LocationEntity
+import com.martinezzf.lab8.datos.LocationsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
+
+data class LocationsScreenState(
+    val isLoading: Boolean = true,
+    val isError: Boolean = false,
+    val data: List<LocationEntity> = emptyList()
+)
 
 class LocationsViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _state = MutableStateFlow(ViewState<List<Location>>(isLoading = true))
-    val state: StateFlow<ViewState<List<Location>>> = _state
+    private val repo = LocationsRepository(app)
 
-    init { load() }
+    private val _state = MutableStateFlow(LocationsScreenState())
+    val state: StateFlow<LocationsScreenState> = _state
 
-    fun load() {
-        viewModelScope.launch {
-            _state.value = ViewState(isLoading = true)
-            delay(4000)
-            val random = Random.nextInt(1, 11)
-            if (random % 2 == 0) {
-                val db = AppDatabase.get(getApplication())
-                val list = db.locationDao().getAll().map {
-                    Location(it.id, it.name, it.type, it.dimension)
-                }
-                _state.value = ViewState(isLoading = false, data = list)
-            } else {
-                _state.value = ViewState(isLoading = false, hasError = true)
-            }
+    init { fetchData() }
+
+    fun fetchData() = viewModelScope.launch {
+        try {
+            _state.value = _state.value.copy(isLoading = true, isError = false)
+            val items = repo.getAll()
+            _state.value = LocationsScreenState(isLoading = false, data = items)
+        } catch (e: Exception) {
+            _state.value = LocationsScreenState(isLoading = false, isError = true)
         }
-    }
-
-    fun failNow() {
-        _state.value = ViewState(isLoading = false, hasError = true)
     }
 }

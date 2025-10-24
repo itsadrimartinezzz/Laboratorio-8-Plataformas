@@ -1,6 +1,5 @@
 package com.martinezzf.lab8.datos
 
-
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 

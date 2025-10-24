@@ -3,40 +3,34 @@ package com.martinezzf.lab8.personajes
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.martinezzf.lab8.Character
-import com.martinezzf.lab8.core.ViewState
-import com.martinezzf.lab8.datos.AppDatabase
-import kotlinx.coroutines.delay
+import com.martinezzf.lab8.datos.CharacterEntity
+import com.martinezzf.lab8.datos.CharactersRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlin.random.Random
+
+data class CharactersScreenState(
+    val isLoading: Boolean = true,
+    val isError: Boolean = false,
+    val data: List<CharacterEntity> = emptyList()
+)
 
 class CharactersViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val _state = MutableStateFlow(ViewState<List<Character>>(isLoading = true))
-    val state: StateFlow<ViewState<List<Character>>> = _state
+    private val repo = CharactersRepository(app)
 
-    init { load() }
+    private val _state = MutableStateFlow(CharactersScreenState())
+    val state: StateFlow<CharactersScreenState> = _state
 
-    fun load() {
-        viewModelScope.launch {
-            _state.value = ViewState(isLoading = true)
-            delay(4000) // 4s listado
-            val r = Random.nextInt(1, 11)
-            if (r % 2 == 0) {
-                val db = AppDatabase.get(getApplication())
-                val list = db.characterDao().getAll().map {
-                    Character(it.id, it.name, it.status, it.species, it.gender, it.image)
-                }
-                _state.value = ViewState(isLoading = false, data = list)
-            } else {
-                _state.value = ViewState(isLoading = false, hasError = true)
-            }
+    init { fetchData() }
+
+    fun fetchData() = viewModelScope.launch {
+        try {
+            _state.value = _state.value.copy(isLoading = true, isError = false)
+            val items = repo.getAll()
+            _state.value = CharactersScreenState(isLoading = false, data = items)
+        } catch (_: Exception) {
+            _state.value = CharactersScreenState(isLoading = false, isError = true)
         }
-    }
-
-    fun failNow() {
-        _state.value = ViewState(isLoading = false, hasError = true)
     }
 }

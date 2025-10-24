@@ -1,76 +1,57 @@
 package com.martinezzf.lab8.locations
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.martinezzf.lab8.core.ErrorLayout
-import com.martinezzf.lab8.core.LoadingLayout
+import com.martinezzf.lab8.ErrorLayout
+import com.martinezzf.lab8.LoadingLayout
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LocationDetailScreen(id: Int, onBack: () -> Unit) {
-    val vm: LocationDetailViewModel = viewModel()
-    val ui by vm.state.collectAsState()
+fun LocationDetailScreen(
+    id: Int,
+    onBack: () -> Unit,
+    vm: LocationDetailViewModel = viewModel()
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Location details") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.Default.ArrowBack,
-                            contentDescription = "back",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            )
-        }
-    ) { pad ->
-        when {
-            ui.isLoading -> LoadingLayout("Cargando ubicación...") { vm.failNow() }
-            ui.hasError -> ErrorLayout(onRetry = { vm.load() })
-            else -> {
-                val loc = ui.data!!
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(pad)
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(loc.name, style = MaterialTheme.typography.titleLarge)
-                    Spacer(Modifier.height(20.dp))
-                    DetailRow("ID:", loc.id.toString())
-                    DetailRow("Type:", loc.type)
-                    DetailRow("Dimensions:", loc.dimension)
-                }
+    LaunchedEffect(id) { vm.load(id) }
+
+    when {
+        state.isLoading -> LoadingLayout()
+        state.isError   -> ErrorLayout({ vm.load(id) })
+        else -> {
+            val data = state.data ?: return
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Location", style = MaterialTheme.typography.titleLarge)
+                Divider()
+                Text("ID: ${data.id}")
+                Text("Nombre: ${data.name}")
+                Text("Tipo: ${data.type}")
+                Text("Dimensión: ${data.dimension}")
+                Spacer(Modifier.weight(1f))
+                Button(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .align(Alignment.CenterHorizontally)
+                ) { Text("Volver") }
             }
         }
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f))
-        Text(value, fontWeight = FontWeight.Medium)
     }
 }
